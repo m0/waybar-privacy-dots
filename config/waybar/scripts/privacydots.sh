@@ -8,6 +8,7 @@ set -euo pipefail
 JQ_BIN="${JQ:-jq}"
 PW_DUMP_CMD="${PW_DUMP:-pw-dump}"
 DBUS_SEND="${DBUS_SEND:-dbus-send}"
+FUSER_CMD="${FUSER_CMD:-fuser}"
 
 mic=0
 cam=0
@@ -38,6 +39,13 @@ if command -v "$PW_DUMP_CMD" >/dev/null 2>&1 && command -v "$JQ_BIN" >/dev/null 
       ] | (if length>0 then 1 else 0 end)
     ' 2>/dev/null || echo 0
   )"
+fi
+
+# check for direct camera device access (handling apps that bypass PipeWire and access /dev/video* directly)
+if [[ $cam -eq 0 ]] && command -v $FUSER_CMD >/dev/null 2>&1; then
+  if $FUSER_CMD /dev/video* 2>/dev/null | grep -q '[0-9]'; then
+    cam=1
+  fi
 fi
 
 # location
